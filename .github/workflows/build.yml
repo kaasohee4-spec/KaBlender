@@ -5,14 +5,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -q kablender.zip -d out
+
+      - name: Cari dan ekstrak zip proyek
+        run: |
+          echo "Isi repo:"; ls -la
+          ZIP=$(ls *.zip 2>/dev/null | head -n1 || true)
+          if [ -n "$ZIP" ]; then
+            unzip -q "$ZIP" -d out
+            SRC=out
+          else
+            SRC=.
+          fi
+          PROJ=$(dirname "$(find "$SRC" -name settings.gradle | head -n1)")
+          echo "Proyek ada di: $PROJ"
+          echo "PROJ=$PROJ" >> "$GITHUB_ENV"
+
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
+
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.7" }
-      - run: gradle assembleDebug --no-daemon
-        working-directory: out/KaBlender
+
+      - run: gradle assembleDebug --no-daemon --stacktrace
+        working-directory: ${{ env.PROJ }}
+
       - uses: actions/upload-artifact@v4
         with:
           name: KaBlender-apk
-          path: out/KaBlender/app/build/outputs/apk/debug/*.apk
+          path: ${{ env.PROJ }}/app/build/outputs/apk/debug/*.apk
